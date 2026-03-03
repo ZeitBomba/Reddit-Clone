@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Post{% endblock %}
+
+{% block content %}
+
+<h3>Create Post</h3>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <input class="form-control mb-2"
+           name="title"
+           placeholder="Post title"
+           required>
+
+    <textarea class="form-control mb-2"
+              name="content"
+              rows="5"
+              placeholder="Post content"
+              required></textarea>
+
+    <button class="btn btn-primary">Post</button>
+</form>
+
+{% endblock %}

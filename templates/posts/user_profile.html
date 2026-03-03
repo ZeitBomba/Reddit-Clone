@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ profile_user.username }}{% endblock %}
+
+{% block content %}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h3>{{ profile_user.username }}</h3>
+
+        <p class="text-muted">
+            Joined {{ profile_user.date_joined|date:"F Y" }}
+        </p>
+
+        <h5>Karma: {{ karma }}</h5>
+    </div>
+</div>
+
+<h4>Posts by {{ profile_user.username }}</h4>
+
+{% for post in posts %}
+    <div class="card mb-3">
+        <div class="card-body">
+
+            <h5>
+                <a href="{% url 'post_detail' post.id %}">
+                    {{ post.title }}
+                </a>
+            </h5>
+
+            <p>{{ post.content|truncatewords:25 }}</p>
+
+            <small class="text-muted">
+                Score: {{ post.score }} · {{ post.created_at }}
+            </small>
+
+        </div>
+    </div>
+{% empty %}
+    <p>This user hasn’t posted yet.</p>
+{% endfor %}
+
+{% endblock %}

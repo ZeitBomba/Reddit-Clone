@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% load custom_filters %}
+
+{% block title %}Mini Reddit{% endblock %}
+
+{% block content %}
+
+<h2>Mini Reddit</h2>
+
+{% for post in posts %}
+    <div class="card mb-3">
+        <div class="card-body">
+
+            <!-- Post Title -->
+            <h5>
+                <a href="{% url 'post_detail' post.id %}">
+                    {{ post.title }}
+                </a>
+            </h5>
+
+            <!-- Post Content -->
+            <p>{{ post.content|truncatewords:30 }}</p>
+
+            <!-- Post Author -->
+            <small class="text-muted">
+                Posted by
+                <a href="{% url 'user_profile' post.author.username %}">
+                    {{ post.author.username }}
+                </a>
+            </small>
+
+            <!-- Voting -->
+            <div class="d-flex align-items-center mt-2">
+                {% if user.is_authenticated %}
+                    <!-- Upvote -->
+                    <button class="btn btn-sm vote-btn {% if post.user_vote == 1 %}btn-success{% else %}btn-outline-success{% endif %}"
+                            data-post-id="{{ post.id }}" data-action="up">
+                        ▲
+                    </button>
+
+                    <!-- Vote Count -->
+                    <span class="mx-2 fw-bold" id="vote-count-{{ post.id }}">
+                        {{ post.score }}
+                    </span>
+
+                    <!-- Downvote -->
+                    <button class="btn btn-sm vote-btn {% if post.user_vote == -1 %}btn-danger{% else %}btn-outline-danger{% endif %}"
+                            data-post-id="{{ post.id }}" data-action="down">
+                        ▼
+                    </button>
+                {% else %}
+                    <span class="fw-bold">
+                        Score: {{ post.score }}
+                    </span>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+{% empty %}
+    <p>No posts yet.</p>
+{% endfor %}
+
+{% endblock %}

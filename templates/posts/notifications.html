@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h4>Your Notifications</h4>
+    </div>
+
+    <ul class="list-group list-group-flush">
+        {% for notification in page_obj %}
+            <li class="list-group-item {% if not notification.is_read %}fw-bold{% endif %}">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        {{ notification.message }}
+                        <br>
+                        <small class="text-muted">
+                            {{ notification.created_at|date:"M d, Y H:i" }}
+                        </small>
+                    </div>
+
+                    {% if not notification.is_read %}
+                            <a href="#"
+                               class="dropdown-item notification-item ${notification.is_read ? '' : 'fw-bold'}"
+                               data-id="${notification.id}">
+                            {{ notification.message }}
+                        </a>
+                    {% endif %}
+                </div>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted text-center">
+                No notifications yet.
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="mt-3">
+    <ul class="pagination">
+        {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                    Previous
+                </a>
+            </li>
+        {% endif %}
+
+        <li class="page-item active">
+            <span class="page-link">
+                {{ page_obj.number }}
+            </span>
+        </li>
+
+        {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                    Next
+                </a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% endblock %}

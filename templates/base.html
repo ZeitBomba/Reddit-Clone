@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Mini Reddit{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+</head>
+
+<body class="bg-light">
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'post_list' %}">Mini Reddit</a>
+        
+        <div class="ms-auto">
+            
+            {% if user.is_authenticated %}
+                <span class="navbar-text text-white me-3">Hi {{ user.username }}</span>
+                <a href="{% url 'logout' %}" class="btn btn-sm btn-outline-danger ms-2">
+                    Logout
+                </a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary">Login</a>
+                <a href="{% url 'register' %}" class="btn btn-sm btn-outline-success ms-2">
+                    Register
+                </a>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'create_post' %}"
+                class="btn btn-sm btn-success me-2">
+                    + Create Post
+                </a>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        🔔
+                        {% if unread_notification_count %}
+                            <span class="badge bg-danger">
+                                {{ unread_notification_count }}
+                            </span>
+                        {% endif %}
+                    </a>
+
+                    <ul class="dropdown-menu dropdown-menu-end" id="notificationDropdown">
+                        <li class="dropdown-item text-center text-muted">
+                            Loading...
+                        </li>
+                    </ul>
+                </li>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<!-- Page content -->
+<div class="container mt-4">
+    {% block content %}{% endblock %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.vote-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const postId = this.dataset.postId;
+            const action = this.dataset.action;
+            const csrftoken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch(`/vote/${postId}/${action}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({})  // do not send `value`
+            })
+
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById(`vote-count-${postId}`).textContent = data.score;
+
+                    const btnUp = document.querySelector(`button[data-post-id='${postId}'][data-action='up']`);
+                    const btnDown = document.querySelector(`button[data-post-id='${postId}'][data-action='down']`);
+
+                    if (data.user_vote == 1) {
+                        btnUp.classList.add('btn-success');
+                        btnUp.classList.remove('btn-outline-success');
+                        btnDown.classList.add('btn-outline-danger');
+                        btnDown.classList.remove('btn-danger');
+                    } else if (data.user_vote == -1) {
+                        btnDown.classList.add('btn-danger');
+                        btnDown.classList.remove('btn-outline-danger');
+                        btnUp.classList.add('btn-outline-success');
+                        btnUp.classList.remove('btn-success');
+                    } else {
+                        btnUp.classList.add('btn-outline-success');
+                        btnUp.classList.remove('btn-success');
+                        btnDown.classList.add('btn-outline-danger');
+                        btnDown.classList.remove('btn-danger');
+                    }
+                }
+            });
+        });
+    });
+});
+</script>
+
+<script> // For notification dropdown
+document.addEventListener("DOMContentLoaded", function () {
+
+    const dropdown = document.querySelector('#notificationDropdown');
+    const bell = document.querySelector('.nav-link.dropdown-toggle');
+
+    bell.addEventListener('click', function () {
+
+        fetch("{% url 'get_notifications' %}")
+            .then(response => response.json())
+            .then(data => {
+
+                dropdown.innerHTML = "";
+
+                if (data.notifications.length === 0) {
+                    dropdown.innerHTML = `
+                        <li class="dropdown-item text-center text-muted">
+                            No notifications
+                        </li>
+                    `;
+                    return;
+                }
+
+                data.notifications.forEach(notification => {
+
+                    const item = document.createElement("li");
+
+                item.innerHTML = `
+                    <a href="#"
+                    class="dropdown-item notification-item ${notification.is_read ? '' : 'fw-bold'}"
+                    data-id="${notification.id}">
+                        ${notification.message}
+                        <br>
+                        <small class="text-muted">${notification.created_at}</small>
+                    </a>
+                `;
+
+                    dropdown.appendChild(item);
+                });
+
+                // 👇 AFTER the loop finishes
+
+                const divider = document.createElement("li");
+                divider.innerHTML = `<hr class="dropdown-divider">`;
+                dropdown.appendChild(divider);
+
+                const viewAll = document.createElement("li");
+                viewAll.innerHTML = `
+                    <a class="dropdown-item text-center fw-bold" href="{% url 'notifications_page' %}">
+                        View All Notifications
+                    </a>
+                `;
+                dropdown.appendChild(viewAll);
+             });
+        });
+    });
+</script>
+
+<script>
+document.addEventListener("click", function(e) {
+
+    if (e.target.classList.contains("notification-item")) {
+
+        e.preventDefault();
+
+        const notificationId = e.target.dataset.id;
+
+        fetch(`/notification/${notificationId}/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                "Content-Type": "application/json"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                e.target.classList.remove("fw-bold");
+                window.location.href = data.redirect_url;
+            }
+        });
+    }
+});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+
+</body>
+</html>
